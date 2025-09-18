@@ -1,23 +1,93 @@
-import logo from './logo.svg';
-import './App.css';
+import { useState } from "react";
+import axios from "axios";
+import * as XLSX from "xlsx";
 
 function App() {
+  const [msg, setmsg] = useState("");
+  const [status, setstatus] = useState(false);
+  const [emailList, setEmailList] = useState([]);
+
+  function handlemsg(evt) {
+    setmsg(evt.target.value);
+  }
+
+  function handleFile(event) {
+    const file = event.target.files[0];
+
+    const reader = new FileReader();
+
+    reader.onload = function (event) {
+      const data = event.target.result;
+      const workbook = XLSX.read(data, { type: "array" });
+      const sheetName = workbook.SheetNames[0];
+      const workSheet = workbook.Sheets[sheetName];
+      const emailList = XLSX.utils.sheet_to_json(workSheet, { header: "A" });
+      const totalemail = emailList.map(function (item) {
+        return item.A;
+      });
+      console.log(totalemail);
+      setEmailList(totalemail);
+    };
+    reader.readAsArrayBuffer(file); // ✅ you also need this to trigger onload
+  }
+
+  function send() {
+    setstatus(true);
+    axios
+      .post("http://localhost:5000/sendemail", { msg: msg, emailList: emailList })
+      .then(function (data) {
+        if (data.data === true) {
+          alert("E-mail Sent Successfully ");
+          setstatus(false);
+        } else {
+          alert("Failed");
+        }
+      });
+  }
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
+    <div>
+      <div className="bg-blue-950 text-white text-center">
+        <h1 className="text-2xl font-medium px-5 py-3">BULK MAIL</h1>
+      </div>
+
+      <div className="bg-green-500 text-white text-center">
+        <h1 className="font-medium px-5 py-3">
+          We can help you for sending multiple emails at once
+        </h1>
+      </div>
+
+      <div className="bg-blue-600 text-white text-center">
+        <h1 className="font-medium px-5 py-3"> Drag and Drop</h1>
+      </div>
+
+      <div className="bg-yellow-300 flex flex-col items-center text-black px-5 py-3">
+        <textarea
+          onChange={handlemsg}
+          value={msg}
+          className="w-[80%] h-32 py-2 outline-none px-2 border border-black rounded-lg"
+          placeholder="Enter the E-mail text..."
+        ></textarea>
+
+        <div>
+          <input
+            type="file"
+            onChange={handleFile}
+            className="border-4 border-blue-400 border-dashed py-4 px-4 mt-5 mb-5"
+          />
+        </div>
+        <p>Total E-mails in the file : {emailList.length} </p>
+
+        <button
+          onClick={send}
+          className="mt-2 bg-blue-950 py-2 px-2 text-white font-medium rounded-lg w-fit"
         >
-          Learn React
-        </a>
-      </header>
+          {status ? "Sending..." : "Send"}
+        </button>
+      </div>
+
+      <div className="bg-blue-300 text-white text-center p-8"></div>
+      <div className="bg-blue-200 text-white text-center p-8"></div>
     </div>
   );
 }
